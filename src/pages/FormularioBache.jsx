@@ -1,29 +1,64 @@
 import { useState } from 'react'
 
+const API_URL = import.meta.env.VITE_API_URL
+
 export default function FormularioBache() {
   const [form, setForm] = useState({
+    titulo: '',
     descripcion: '',
-    direccion: '',
-    imagen: null,
+    ubicacion: '',
+    imageUrl: '',
   })
+  const [estado, setEstado] = useState(null) // null | 'cargando' | 'ok' | 'error'
 
   function handleChange(e) {
-    const { name, value, files } = e.target
-    setForm((prev) => ({
-      ...prev,
-      [name]: files ? files[0] : value,
-    }))
+    const { name, value } = e.target
+    setForm((prev) => ({ ...prev, [name]: value }))
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
-    console.log('Datos del formulario:', form)
+    setEstado('cargando')
+
+    try {
+      const res = await fetch(`${API_URL}/api/baches`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      })
+
+      const json = await res.json()
+
+      if (!res.ok || !json.success) throw new Error(json.data?.message)
+
+      setEstado('ok')
+      setForm({ titulo: '', descripcion: '', ubicacion: '', imageUrl: '' })
+    } catch {
+      setEstado('error')
+    }
   }
 
   return (
     <section>
       <h1>Reportar Bache</h1>
+
+      {estado === 'ok' && <p>Denuncia enviada correctamente.</p>}
+      {estado === 'error' && <p>Ocurrió un error. Intenta de nuevo.</p>}
+
       <form onSubmit={handleSubmit}>
+        <div>
+          <label htmlFor="titulo">Título</label>
+          <input
+            id="titulo"
+            type="text"
+            name="titulo"
+            value={form.titulo}
+            onChange={handleChange}
+            placeholder="Ej: Bache en Av. España"
+            required
+          />
+        </div>
+
         <div>
           <label htmlFor="descripcion">Descripción</label>
           <textarea
@@ -37,31 +72,33 @@ export default function FormularioBache() {
         </div>
 
         <div>
-          <label htmlFor="direccion">Dirección</label>
+          <label htmlFor="ubicacion">Ubicación</label>
           <input
-            id="direccion"
+            id="ubicacion"
             type="text"
-            name="direccion"
-            value={form.direccion}
+            name="ubicacion"
+            value={form.ubicacion}
             onChange={handleChange}
-            placeholder="Ej: Av. Siempre Viva 742"
+            placeholder="Ej: Av. España 1500, Breña"
             required
           />
         </div>
 
         <div>
-          <label htmlFor="imagen">Fotografía</label>
+          <label htmlFor="imageUrl">URL de imagen</label>
           <input
-            id="imagen"
-            type="file"
-            name="imagen"
-            accept="image/*"
+            id="imageUrl"
+            type="url"
+            name="imageUrl"
+            value={form.imageUrl}
             onChange={handleChange}
-            required
+            placeholder="https://ejemplo.com/foto.jpg"
           />
         </div>
 
-        <button type="submit">Enviar Denuncia</button>
+        <button type="submit" disabled={estado === 'cargando'}>
+          {estado === 'cargando' ? 'Enviando...' : 'Enviar Denuncia'}
+        </button>
       </form>
     </section>
   )
