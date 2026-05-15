@@ -7,18 +7,14 @@ export default function TarjetaDenuncia({ denuncia }) {
 
   return (
     <article>
-      <img
-        src={denuncia.imagenUrl}
-        alt="Foto del bache"
-      />
-      <div>
+      {denuncia.imageUrl && (
+        <img src={denuncia.imageUrl} alt="Foto del bache" />
+      )}
+      <div className="card-body">
+        <strong>{denuncia.titulo}</strong>
         <p>{denuncia.descripcion}</p>
-        <p>
-          <strong>Dirección:</strong> {denuncia.direccion}
-        </p>
-        <p>
-          <small>{fecha}</small>
-        </p>
+        <p><span>Ubicación: </span>{denuncia.ubicacion}</p>
+        <small>{fecha}</small>
       </div>
     </article>
   )
