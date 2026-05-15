@@ -7,24 +7,35 @@ export default function FormularioBache() {
     titulo: '',
     descripcion: '',
     ubicacion: '',
-    imageUrl: '',
+    imagen: null,
   })
   const [estado, setEstado] = useState(null) // null | 'cargando' | 'ok' | 'error'
 
   function handleChange(e) {
-    const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
+    const { name, value, files } = e.target
+    setForm((prev) => ({
+      ...prev,
+      [name]: files ? files[0] : value,
+    }))
   }
 
   async function handleSubmit(e) {
     e.preventDefault()
     setEstado('cargando')
 
+    const formData = new FormData()
+    formData.append('titulo', form.titulo)
+    formData.append('descripcion', form.descripcion)
+    formData.append('ubicacion', form.ubicacion)
+    if (form.imagen) {
+      formData.append('imagen', form.imagen)
+    }
+
     try {
       const res = await fetch(`${API_URL}/api/baches`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: formData,
+        // Sin Content-Type: el navegador lo setea con el boundary correcto
       })
 
       const json = await res.json()
@@ -32,7 +43,8 @@ export default function FormularioBache() {
       if (!res.ok || !json.success) throw new Error(json.data?.message)
 
       setEstado('ok')
-      setForm({ titulo: '', descripcion: '', ubicacion: '', imageUrl: '' })
+      setForm({ titulo: '', descripcion: '', ubicacion: '', imagen: null })
+      e.target.reset()
     } catch {
       setEstado('error')
     }
@@ -85,14 +97,13 @@ export default function FormularioBache() {
         </div>
 
         <div>
-          <label htmlFor="imageUrl">URL de imagen</label>
+          <label htmlFor="imagen">Fotografía (opcional)</label>
           <input
-            id="imageUrl"
-            type="url"
-            name="imageUrl"
-            value={form.imageUrl}
+            id="imagen"
+            type="file"
+            name="imagen"
+            accept="image/*"
             onChange={handleChange}
-            placeholder="https://ejemplo.com/foto.jpg"
           />
         </div>
 
